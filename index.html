@@ -1,0 +1,650 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>Tulip Mania 1637 — チューリップ・バブル</title>
+<meta name="description" content="1637年、アムステルダム。世界初の投機バブルを体験するトレーディングゲーム。Pinda Lab.">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --bg:#0a0c14;--panel:#12151f;--border:#1e2333;
+  --gold:#d4a847;--tulip-red:#c0392b;--tulip-purple:#8e44ad;
+  --tulip-yellow:#f1c40f;--tulip-white:#ecf0f1;
+  --green:#27ae60;--red:#e74c3c;--text:#e0ddd5;--muted:#7a7568;
+  --accent:#d4a847;
+}
+html,body{width:100%;min-height:100vh;overflow-x:hidden}
+body{background:var(--bg);color:var(--text);font-family:'Georgia','Times New Roman',serif;display:flex;flex-direction:column;align-items:center}
+
+.lang-switch{position:fixed;top:12px;right:12px;display:flex;gap:2px;background:var(--panel);border:1px solid var(--border);border-radius:6px;padding:2px;z-index:200}
+.lang-btn{background:transparent;border:none;color:var(--muted);font-size:11px;font-weight:700;padding:4px 8px;border-radius:4px;cursor:pointer}
+.lang-btn.active{background:var(--gold);color:#0a0c14}
+
+#splash{width:100%;min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:40px 20px;text-align:center;position:relative;overflow:hidden}
+#splash::before{content:'';position:absolute;inset:0;background:radial-gradient(ellipse at 50% 40%,rgba(212,168,71,0.08) 0%,transparent 70%)}
+.splash-tulip{font-size:120px;margin-bottom:20px;filter:drop-shadow(0 0 40px rgba(212,168,71,0.3));animation:sway 4s ease-in-out infinite}
+@keyframes sway{0%,100%{transform:rotate(-3deg)}50%{transform:rotate(3deg)}}
+.splash-year{font-size:72px;font-weight:700;color:var(--gold);letter-spacing:8px;margin-bottom:8px;text-shadow:0 0 60px rgba(212,168,71,0.4)}
+.splash-title{font-size:18px;color:var(--muted);letter-spacing:4px;margin-bottom:32px}
+.splash-desc{max-width:520px;font-size:14px;line-height:1.9;color:var(--muted);margin-bottom:40px}
+.splash-btn{background:linear-gradient(135deg,var(--gold),#b8922e);color:#0a0c14;border:none;font-size:16px;font-weight:700;padding:14px 48px;border-radius:8px;cursor:pointer;letter-spacing:2px;transition:transform 0.2s,box-shadow 0.2s}
+.splash-btn:hover{transform:translateY(-2px);box-shadow:0 8px 32px rgba(212,168,71,0.3)}
+
+#game{display:none;width:100%;max-width:600px;padding:16px 16px 100px;position:relative}
+
+.top-bar{display:flex;justify-content:space-between;align-items:center;padding:12px 16px;background:var(--panel);border:1px solid var(--border);border-radius:10px;margin-bottom:12px}
+.top-date{font-size:14px;color:var(--gold);font-weight:700}
+.top-guilders{font-size:14px;color:var(--text)}
+.top-guilders span{color:var(--gold);font-weight:700}
+
+.timeline{width:100%;height:6px;background:var(--panel);border-radius:3px;margin-bottom:16px;overflow:hidden;border:1px solid var(--border)}
+.timeline-fill{height:100%;background:linear-gradient(90deg,var(--green),var(--gold),var(--red));border-radius:3px;transition:width 0.6s ease}
+
+.news-box{background:var(--panel);border:1px solid var(--border);border-radius:10px;padding:16px;margin-bottom:16px;position:relative}
+.news-label{font-size:10px;font-weight:700;letter-spacing:1.5px;color:var(--gold);text-transform:uppercase;margin-bottom:6px}
+.news-text{font-size:13px;line-height:1.8;color:var(--text)}
+.news-source{font-size:11px;color:var(--muted);margin-top:6px;font-style:italic}
+
+.market-header{font-size:11px;font-weight:700;letter-spacing:1.5px;color:var(--muted);text-transform:uppercase;margin-bottom:10px}
+
+.tulip-card{background:var(--panel);border:1px solid var(--border);border-radius:10px;padding:14px;margin-bottom:10px;display:flex;align-items:center;gap:14px;transition:border-color 0.2s}
+.tulip-card:hover{border-color:var(--gold)}
+.tulip-icon{font-size:36px;flex-shrink:0}
+.tulip-info{flex:1;min-width:0}
+.tulip-name{font-size:14px;font-weight:700;margin-bottom:2px}
+.tulip-rarity{font-size:10px;color:var(--muted);letter-spacing:1px;text-transform:uppercase}
+.tulip-price-row{display:flex;align-items:center;gap:8px;margin-top:4px}
+.tulip-price{font-size:16px;font-weight:700;color:var(--gold)}
+.tulip-change{font-size:12px;font-weight:700}
+.tulip-change.up{color:var(--green)}
+.tulip-change.down{color:var(--red)}
+.tulip-holding{font-size:11px;color:var(--muted);margin-top:2px}
+.tulip-actions{display:flex;flex-direction:column;gap:4px;flex-shrink:0}
+.btn-buy,.btn-sell{border:none;font-size:11px;font-weight:700;padding:6px 14px;border-radius:6px;cursor:pointer;letter-spacing:0.5px;transition:opacity 0.2s}
+.btn-buy{background:var(--green);color:#fff}
+.btn-sell{background:var(--red);color:#fff}
+.btn-buy:disabled,.btn-sell:disabled{opacity:0.3;cursor:not-allowed}
+
+.next-week-btn{width:100%;background:linear-gradient(135deg,var(--gold),#b8922e);color:#0a0c14;border:none;font-size:14px;font-weight:700;padding:14px;border-radius:10px;cursor:pointer;letter-spacing:2px;margin-top:16px;transition:transform 0.2s,box-shadow 0.2s}
+.next-week-btn:hover{transform:translateY(-2px);box-shadow:0 8px 24px rgba(212,168,71,0.25)}
+
+.portfolio-summary{background:var(--panel);border:1px solid var(--border);border-radius:10px;padding:14px 16px;margin-bottom:16px}
+.portfolio-row{display:flex;justify-content:space-between;font-size:13px;margin-bottom:4px}
+.portfolio-row:last-child{margin-bottom:0}
+.portfolio-label{color:var(--muted)}
+.portfolio-val{font-weight:700}
+.portfolio-val.positive{color:var(--green)}
+.portfolio-val.negative{color:var(--red)}
+
+.chart-box{background:var(--panel);border:1px solid var(--border);border-radius:10px;padding:14px;margin-bottom:16px}
+.chart-title{font-size:10px;font-weight:700;letter-spacing:1.5px;color:var(--muted);text-transform:uppercase;margin-bottom:8px}
+canvas{width:100%;height:160px;display:block}
+
+#result{display:none;width:100%;max-width:600px;padding:40px 20px 100px;text-align:center}
+.result-emoji{font-size:80px;margin-bottom:16px}
+.result-title{font-size:28px;font-weight:700;color:var(--gold);margin-bottom:8px}
+.result-subtitle{font-size:14px;color:var(--muted);margin-bottom:32px;line-height:1.8}
+.result-stats{background:var(--panel);border:1px solid var(--border);border-radius:10px;padding:20px;margin-bottom:24px;text-align:left}
+.result-stat{display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--border);font-size:14px}
+.result-stat:last-child{border-bottom:none}
+.result-stat-label{color:var(--muted)}
+.result-stat-val{font-weight:700;color:var(--gold)}
+.result-history{background:var(--panel);border:1px solid var(--border);border-radius:10px;padding:20px;margin-bottom:24px;text-align:left}
+.result-history h3{font-size:12px;letter-spacing:1.5px;color:var(--gold);text-transform:uppercase;margin-bottom:12px}
+.result-history p{font-size:13px;line-height:1.9;color:var(--text);margin-bottom:12px}
+.result-history p:last-child{margin-bottom:0}
+.result-modern{background:var(--panel);border:1px solid var(--border);border-radius:10px;padding:20px;margin-bottom:24px;text-align:left}
+.result-modern h3{font-size:12px;letter-spacing:1.5px;color:var(--gold);text-transform:uppercase;margin-bottom:12px}
+.result-modern p{font-size:13px;line-height:1.9;color:var(--text)}
+.result-btn{background:linear-gradient(135deg,var(--gold),#b8922e);color:#0a0c14;border:none;font-size:14px;font-weight:700;padding:14px 48px;border-radius:8px;cursor:pointer;letter-spacing:2px;margin-top:8px}
+
+.pinda{text-align:center;color:var(--muted);font-size:11px;margin-top:40px;padding-bottom:20px}
+
+@media(max-width:420px){
+  .splash-year{font-size:48px}
+  .splash-tulip{font-size:80px}
+  .tulip-card{flex-wrap:wrap}
+  .tulip-actions{flex-direction:row;width:100%;margin-top:8px}
+  .btn-buy,.btn-sell{flex:1}
+}
+</style>
+</head>
+<body>
+
+<div class="lang-switch">
+  <button class="lang-btn active" onclick="setLang('ja')">JA</button>
+  <button class="lang-btn" onclick="setLang('en')">EN</button>
+</div>
+
+<div id="splash">
+  <div class="splash-tulip">🌷</div>
+  <div class="splash-year">1637</div>
+  <div class="splash-title" data-i18n="splashTitle">TULIP MANIA</div>
+  <div class="splash-desc" data-i18n="splashDesc"></div>
+  <button class="splash-btn" onclick="startGame()" data-i18n="splashBtn"></button>
+</div>
+
+<div id="game"></div>
+<div id="result"></div>
+
+<script>
+const I18N = {
+ja: {
+  splashTitle: 'チューリップ・バブル',
+  splashDesc: '1636年冬、オランダ。チューリップの球根が家一軒の値段で取引されている。あなたはアムステルダムの商人。いつ買い、いつ売るか——世界初のバブルが、あなたの判断力を試す。',
+  splashBtn: '取引を始める',
+  guilders: 'ギルダー',
+  week: '週目',
+  newsLabel: '市場のうわさ',
+  marketLabel: 'チューリップ市場',
+  holdLabel: '保有',
+  bulbs: '球',
+  buy: '買う',
+  sell: '売る',
+  nextWeek: '翌週へ進む →',
+  portfolioTitle: 'あなたの資産',
+  cash: '現金',
+  inventory: '球根 評価額',
+  total: '総資産',
+  profit: '損益',
+  chartTitle: '価格推移 (Semper Augustus)',
+  resultWin: '見事な判断！',
+  resultEven: '生き残った。',
+  resultLose: 'バブル崩壊。',
+  resultBankrupt: '破産。',
+  resultSubWin: '暴落の前に売り抜けた。歴史に学んだ賢明な商人。',
+  resultSubEven: '大きな利益も損失もなく、嵐を乗り切った。',
+  resultSubLose: '球根を抱えたまま暴落に巻き込まれた。',
+  resultSubBankrupt: '全財産を球根に注ぎ、すべてを失った。',
+  startCapital: '初期資金',
+  finalCapital: '最終資産',
+  returnRate: '収益率',
+  peakCapital: '最高資産額',
+  weeksSurvived: '取引した週数',
+  historyTitle: '実際に起こったこと',
+  historyP1: '1637年2月3日、ハールレムの酒場での競売が不成立に終わった瞬間、チューリップ・バブルは崩壊した。前日まで5,000ギルダーで取引されていた球根が、翌朝には50ギルダーに。Semper Augustusは、ピーク時にアムステルダムの運河沿いの邸宅1軒と同じ10,000ギルダーで取引された。',
+  historyP2: '多くの商人は先物契約（現物を持たない紙の上の取引）で売買していた。暴落後、契約は履行されず、裁判所は「賭博と同じ」として救済を拒否。組合や市議会の仲裁でも、多くは契約額の3.5%での和解に終わった。',
+  historyP3: 'バブルは主に投機家の間で起きた現象であり、オランダ経済全体の崩壊には至らなかった。しかし「チューリップ・バブル」は、人間の群集心理と投機の危険を象徴する言葉として歴史に刻まれた。',
+  modernTitle: '現代のバブルとの類似',
+  modernP: '2000年のドットコム・バブル、2008年のサブプライム危機、2017年のビットコイン急騰……人間は何度でも同じパターンを繰り返す。「今回は違う」——バブルの中にいる者は、いつもそう言う。あなたは歴史から学べるか？',
+  playAgain: 'もう一度遊ぶ',
+  common: '一般品種',
+  rare: '希少品種',
+  legendary: '伝説級',
+  news: [
+    ['1636年11月第1週','酒場でのチューリップ競売が盛況。「球根ひとつで馬車が買える」と、商人たちが興奮している。','ハールレム酒場にて'],
+    ['1636年11月第2週','織工や煙突掃除人までもが球根取引に参入。先物契約が急増している。','ユトレヒト商業組合の記録'],
+    ['1636年11月第3週','「Semper Augustusを見たか？白地に炎のような赤の筋——これぞオランダの誇りだ」','ある花商人の日記'],
+    ['1636年12月第1週','ある貴族がViceroy一球に2,500ギルダーを支払った。熟練職人の年収の8倍以上。','ライデン大学記録'],
+    ['1636年12月第2週','球根は実物を見ずに売買されている。地面の中の球根に値がつく——「風の取引」と呼ばれている。','アムステルダム公証人文書'],
+    ['1636年12月第3週','年末のパーティーで球根を贈り合うのが流行。新年には価格はもっと上がると誰もが信じている。','パンフレット・風刺画より'],
+    ['1637年1月第1週','新年。球根の価格は12月より更に跳ね上がった。「乗り遅れるな」が合言葉。','フローラの女神の饗宴（諷刺画）'],
+    ['1637年1月第2週','Semper Augustusに10,000ギルダーの値がついた。運河沿いの邸宅一軒と同じ価格。歴史的な瞬間だ。','総督府への報告書'],
+    ['1637年1月第3週','一部の裕福な商人が静かに売り始めている——だが市場は気づいていない。','匿名の商人の手紙'],
+    ['1637年1月第4週','球根ひとつの価格が、レンブラントの絵画を超えた。もはや花ではなく「投機の道具」だ。','オランダ東インド会社関係者の書簡'],
+    ['1637年2月第1週','2月3日、ハールレムの酒場で競売が始まった。だが——買い手がいない。沈黙。それが合図だった。','ハールレム市議会記録'],
+    ['1637年2月第2週','暴落。前日5,000ギルダーだった球根が50ギルダーに。先物契約は紙くずとなり、商人たちが街を走る。','公証人記録より'],
+  ],
+},
+en: {
+  splashTitle: 'TULIP MANIA',
+  splashDesc: 'Winter 1636, the Netherlands. Tulip bulbs trade for the price of a house. You are an Amsterdam merchant. When to buy, when to sell — the world\'s first speculative bubble tests your judgment.',
+  splashBtn: 'Start Trading',
+  guilders: 'guilders',
+  week: '',
+  newsLabel: 'Market Rumors',
+  marketLabel: 'Tulip Market',
+  holdLabel: 'Holding',
+  bulbs: ' bulbs',
+  buy: 'Buy',
+  sell: 'Sell',
+  nextWeek: 'Next Week →',
+  portfolioTitle: 'Your Portfolio',
+  cash: 'Cash',
+  inventory: 'Bulb Value',
+  total: 'Total Assets',
+  profit: 'Profit/Loss',
+  chartTitle: 'Price History (Semper Augustus)',
+  resultWin: 'Brilliant Timing!',
+  resultEven: 'You Survived.',
+  resultLose: 'Bubble Burst.',
+  resultBankrupt: 'Bankrupt.',
+  resultSubWin: 'You sold before the crash. A merchant who learned from history.',
+  resultSubEven: 'Neither great profit nor great loss — you weathered the storm.',
+  resultSubLose: 'You were caught holding bulbs when the market collapsed.',
+  resultSubBankrupt: 'You poured everything into bulbs and lost it all.',
+  startCapital: 'Starting Capital',
+  finalCapital: 'Final Assets',
+  returnRate: 'Return Rate',
+  peakCapital: 'Peak Assets',
+  weeksSurvived: 'Weeks Traded',
+  historyTitle: 'What Actually Happened',
+  historyP1: 'On February 3, 1637, an auction in a Haarlem tavern failed to attract any buyers. The tulip bubble burst overnight. Bulbs worth 5,000 guilders the day before sold for 50 guilders the next morning. At its peak, a single Semper Augustus bulb traded for 10,000 guilders — the price of a grand canal-side mansion in Amsterdam.',
+  historyP2: 'Many traders dealt in futures contracts — paper trades with no actual bulbs. After the crash, contracts went unfulfilled. Courts refused to enforce them, calling them gambling. Guild and city arbitration settled most at just 3.5% of the contract price.',
+  historyP3: 'The bubble was largely confined to speculators and did not collapse the Dutch economy as a whole. But "tulip mania" became a lasting symbol of crowd psychology and the dangers of speculation.',
+  modernTitle: 'Echoes in Modern Markets',
+  modernP: 'The dot-com bubble of 2000, the subprime crisis of 2008, Bitcoin\'s 2017 surge... humans repeat the same pattern. "This time is different" — that\'s what everyone says from inside a bubble. Can you learn from history?',
+  playAgain: 'Play Again',
+  common: 'Common',
+  rare: 'Rare',
+  legendary: 'Legendary',
+  news: [
+    ['Week 1 — Nov 1636','Tulip auctions in taverns are booming. "A single bulb can buy a carriage," merchants exclaim with excitement.','Haarlem tavern records'],
+    ['Week 2 — Nov 1636','Weavers and chimney sweeps have entered the bulb trade. Futures contracts are surging.','Utrecht Guild records'],
+    ['Week 3 — Nov 1636','"Have you seen the Semper Augustus? White petals with flame-red streaks — the pride of the Netherlands."','A flower merchant\'s diary'],
+    ['Week 4 — Dec 1636','A nobleman paid 2,500 guilders for a single Viceroy bulb. That\'s over 8 years\' wages for a skilled craftsman.','Leiden University records'],
+    ['Week 5 — Dec 1636','Bulbs are traded without ever being seen. Prices are set for bulbs still in the ground — "wind trade," they call it.','Amsterdam notary documents'],
+    ['Week 6 — Dec 1636','Gifting bulbs at holiday parties is the latest fashion. Everyone believes prices will climb even higher in the new year.','From pamphlets and satirical prints'],
+    ['Week 7 — Jan 1637','New year. Prices have leaped beyond December levels. "Don\'t miss out" is the motto.','Flora\'s Wagon of Fools (satire)'],
+    ['Week 8 — Jan 1637','A Semper Augustus sells for 10,000 guilders — the price of a canal-side mansion. A historic moment.','Report to the Stadtholder'],
+    ['Week 9 — Jan 1637','Some wealthy merchants are quietly selling. The market hasn\'t noticed yet.','An anonymous merchant\'s letter'],
+    ['Week 10 — Jan 1637','A single bulb now costs more than a Rembrandt painting. These are no longer flowers — they are instruments of speculation.','Letter from a VOC officer'],
+    ['Week 11 — Feb 1637','February 3rd. An auction begins in a Haarlem tavern. But there are no buyers. Silence. That was the signal.','Haarlem city council records'],
+    ['Week 12 — Feb 1637','Crash. Bulbs worth 5,000 guilders yesterday sell for 50 today. Futures contracts are worthless. Merchants run through the streets.','From notary records'],
+  ],
+}
+};
+
+const TULIPS = [
+  {id:'witte',     emoji:'🌷', nameJa:'ヴィッテ・クローネン', nameEn:'Witte Croonen',     rarity:'common',    basePrice:50,  color:'#ecf0f1'},
+  {id:'admirael',  emoji:'🌷', nameJa:'アドミラール',        nameEn:'Admirael van Enchuysen', rarity:'rare', basePrice:300, color:'#e74c3c'},
+  {id:'viceroy',   emoji:'🌷', nameJa:'ヴァイスロイ',        nameEn:'Viceroy',             rarity:'rare',      basePrice:800, color:'#8e44ad'},
+  {id:'semper',    emoji:'🌷', nameJa:'センペル・アウグストゥス', nameEn:'Semper Augustus',  rarity:'legendary', basePrice:2000,color:'#c0392b'},
+];
+
+const PRICE_MULTIPLIERS = [
+  1.0,   // week 0 (Nov W1)
+  1.15,  // week 1 (Nov W2)
+  1.35,  // week 2 (Nov W3)
+  1.6,   // week 3 (Dec W1)
+  2.0,   // week 4 (Dec W2)
+  2.5,   // week 5 (Dec W3)
+  3.2,   // week 6 (Jan W1)
+  4.5,   // week 7 (Jan W2) -- peak approaches
+  5.0,   // week 8 (Jan W3)
+  5.2,   // week 9 (Jan W4) -- the very top
+  3.5,   // week 10 (Feb W1) -- first cracks
+  0.1,   // week 11 (Feb W2) -- crash
+];
+
+const TOTAL_WEEKS = 12;
+const START_CASH = 1500;
+
+let lang = 'ja';
+let week = 0;
+let cash = START_CASH;
+let holdings = {};
+let priceHistory = [];
+let peakAssets = START_CASH;
+let prices = {};
+let gameStarted = false;
+
+function t(key) { return I18N[lang][key] || key; }
+
+function setLang(l) {
+  lang = l;
+  document.querySelectorAll('.lang-btn').forEach(b => b.classList.toggle('active', b.textContent.trim() === l.toUpperCase()));
+  if (!gameStarted) renderSplash();
+  else if (week >= TOTAL_WEEKS) renderResult();
+  else renderGame();
+}
+
+function renderSplash() {
+  document.getElementById('splash').style.display = 'flex';
+  document.getElementById('game').style.display = 'none';
+  document.getElementById('result').style.display = 'none';
+  document.querySelectorAll('[data-i18n]').forEach(el => {
+    const key = el.dataset.i18n;
+    if (I18N[lang][key]) el.textContent = I18N[lang][key];
+  });
+}
+
+function getPrice(tulip, w) {
+  const jitter = 1 + (Math.sin(tulip.basePrice * 7 + w * 3.7) * 0.08);
+  return Math.round(tulip.basePrice * PRICE_MULTIPLIERS[Math.min(w, TOTAL_WEEKS - 1)] * jitter);
+}
+
+function updatePrices() {
+  TULIPS.forEach(tu => {
+    prices[tu.id] = getPrice(tu, week);
+  });
+}
+
+function getTotalAssets() {
+  let inv = 0;
+  TULIPS.forEach(tu => {
+    inv += (holdings[tu.id] || 0) * prices[tu.id];
+  });
+  return cash + inv;
+}
+
+function startGame() {
+  gameStarted = true;
+  week = 0;
+  cash = START_CASH;
+  holdings = {};
+  priceHistory = [];
+  peakAssets = START_CASH;
+  TULIPS.forEach(tu => holdings[tu.id] = 0);
+  updatePrices();
+  priceHistory.push(prices['semper']);
+  document.getElementById('splash').style.display = 'none';
+  renderGame();
+}
+
+function buyTulip(id) {
+  const p = prices[id];
+  if (cash >= p) {
+    cash -= p;
+    holdings[id] = (holdings[id] || 0) + 1;
+    const total = getTotalAssets();
+    if (total > peakAssets) peakAssets = total;
+    renderGame();
+  }
+}
+
+function sellTulip(id) {
+  if ((holdings[id] || 0) > 0) {
+    holdings[id]--;
+    cash += prices[id];
+    const total = getTotalAssets();
+    if (total > peakAssets) peakAssets = total;
+    renderGame();
+  }
+}
+
+function nextWeek() {
+  week++;
+  if (week >= TOTAL_WEEKS) {
+    updatePrices();
+    priceHistory.push(prices['semper']);
+    renderResult();
+    return;
+  }
+  updatePrices();
+  priceHistory.push(prices['semper']);
+  const total = getTotalAssets();
+  if (total > peakAssets) peakAssets = total;
+  renderGame();
+}
+
+function renderGame() {
+  const g = document.getElementById('game');
+  g.style.display = 'block';
+  document.getElementById('result').style.display = 'none';
+
+  const totalAssets = getTotalAssets();
+  const invValue = totalAssets - cash;
+  const profitVal = totalAssets - START_CASH;
+  const profitPct = ((profitVal / START_CASH) * 100).toFixed(1);
+  const progress = ((week) / (TOTAL_WEEKS - 1)) * 100;
+
+  const newsData = t('news')[week] || t('news')[t('news').length - 1];
+
+  let tulipCards = '';
+  TULIPS.forEach(tu => {
+    const p = prices[tu.id];
+    const prevP = week > 0 ? getPrice(tu, week - 1) : p;
+    const change = ((p - prevP) / prevP * 100).toFixed(1);
+    const changeClass = p >= prevP ? 'up' : 'down';
+    const changeSign = p >= prevP ? '+' : '';
+    const h = holdings[tu.id] || 0;
+    const canBuy = cash >= p;
+    const canSell = h > 0;
+    const name = lang === 'ja' ? tu.nameJa : tu.nameEn;
+    const rarityText = tu.rarity === 'common' ? t('common') : tu.rarity === 'rare' ? t('rare') : t('legendary');
+
+    tulipCards += `
+      <div class="tulip-card">
+        <div class="tulip-icon" style="filter:hue-rotate(${tu.basePrice % 360}deg)">${tu.emoji}</div>
+        <div class="tulip-info">
+          <div class="tulip-name">${name}</div>
+          <div class="tulip-rarity">${rarityText}</div>
+          <div class="tulip-price-row">
+            <span class="tulip-price">ƒ ${p.toLocaleString()}</span>
+            <span class="tulip-change ${changeClass}">${changeSign}${change}%</span>
+          </div>
+          ${h > 0 ? `<div class="tulip-holding">${t('holdLabel')}: ${h}${t('bulbs')}</div>` : ''}
+        </div>
+        <div class="tulip-actions">
+          <button class="btn-buy" onclick="buyTulip('${tu.id}')" ${canBuy ? '' : 'disabled'}>${t('buy')}</button>
+          <button class="btn-sell" onclick="sellTulip('${tu.id}')" ${canSell ? '' : 'disabled'}>${t('sell')}</button>
+        </div>
+      </div>`;
+  });
+
+  const profitClass = profitVal >= 0 ? 'positive' : 'negative';
+
+  g.innerHTML = `
+    <div class="top-bar">
+      <div class="top-date">${newsData[0]}</div>
+      <div class="top-guilders">ƒ <span>${cash.toLocaleString()}</span></div>
+    </div>
+    <div class="timeline"><div class="timeline-fill" style="width:${progress}%"></div></div>
+    <div class="news-box">
+      <div class="news-label">${t('newsLabel')}</div>
+      <div class="news-text">${newsData[1]}</div>
+      <div class="news-source">— ${newsData[2]}</div>
+    </div>
+    <div class="portfolio-summary">
+      <div class="portfolio-row"><span class="portfolio-label">${t('cash')}</span><span class="portfolio-val">ƒ ${cash.toLocaleString()}</span></div>
+      <div class="portfolio-row"><span class="portfolio-label">${t('inventory')}</span><span class="portfolio-val">ƒ ${invValue.toLocaleString()}</span></div>
+      <div class="portfolio-row"><span class="portfolio-label">${t('total')}</span><span class="portfolio-val">ƒ ${totalAssets.toLocaleString()}</span></div>
+      <div class="portfolio-row"><span class="portfolio-label">${t('profit')}</span><span class="portfolio-val ${profitClass}">${profitVal >= 0 ? '+' : ''}ƒ ${profitVal.toLocaleString()} (${profitVal >= 0 ? '+' : ''}${profitPct}%)</span></div>
+    </div>
+    <div class="chart-box">
+      <div class="chart-title">${t('chartTitle')}</div>
+      <canvas id="priceChart" width="560" height="160"></canvas>
+    </div>
+    <div class="market-header">${t('marketLabel')}</div>
+    ${tulipCards}
+    <button class="next-week-btn" onclick="nextWeek()">${t('nextWeek')}</button>
+    <div class="pinda">Pinda Lab</div>
+  `;
+
+  drawChart();
+}
+
+function drawChart() {
+  const canvas = document.getElementById('priceChart');
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+  const dpr = window.devicePixelRatio || 1;
+  const rect = canvas.getBoundingClientRect();
+  canvas.width = rect.width * dpr;
+  canvas.height = rect.height * dpr;
+  ctx.scale(dpr, dpr);
+  const W = rect.width;
+  const H = rect.height;
+
+  const allPrices = PRICE_MULTIPLIERS.map((m, i) => getPrice(TULIPS[3], i));
+  const maxP = Math.max(...allPrices) * 1.1;
+  const pad = {t:10, r:10, b:24, l:50};
+
+  ctx.clearRect(0, 0, W, H);
+
+  // grid
+  ctx.strokeStyle = '#1e2333';
+  ctx.lineWidth = 1;
+  for (let i = 0; i <= 4; i++) {
+    const y = pad.t + (H - pad.t - pad.b) * (1 - i / 4);
+    ctx.beginPath(); ctx.moveTo(pad.l, y); ctx.lineTo(W - pad.r, y); ctx.stroke();
+    ctx.fillStyle = '#4a4a4a';
+    ctx.font = '10px Georgia';
+    ctx.textAlign = 'right';
+    ctx.fillText('ƒ' + Math.round(maxP * i / 4).toLocaleString(), pad.l - 4, y + 3);
+  }
+
+  // future (faded)
+  ctx.strokeStyle = 'rgba(212,168,71,0.15)';
+  ctx.lineWidth = 1;
+  ctx.setLineDash([4, 4]);
+  ctx.beginPath();
+  for (let i = 0; i < allPrices.length; i++) {
+    const x = pad.l + (i / (TOTAL_WEEKS - 1)) * (W - pad.l - pad.r);
+    const y = pad.t + (1 - allPrices[i] / maxP) * (H - pad.t - pad.b);
+    if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+  }
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+  // actual history
+  if (priceHistory.length > 1) {
+    ctx.strokeStyle = '#d4a847';
+    ctx.lineWidth = 2.5;
+    ctx.shadowColor = 'rgba(212,168,71,0.4)';
+    ctx.shadowBlur = 8;
+    ctx.beginPath();
+    for (let i = 0; i < priceHistory.length; i++) {
+      const x = pad.l + (i / (TOTAL_WEEKS - 1)) * (W - pad.l - pad.r);
+      const y = pad.t + (1 - priceHistory[i] / maxP) * (H - pad.t - pad.b);
+      if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    }
+    ctx.stroke();
+    ctx.shadowBlur = 0;
+
+    // current dot
+    const lastI = priceHistory.length - 1;
+    const cx = pad.l + (lastI / (TOTAL_WEEKS - 1)) * (W - pad.l - pad.r);
+    const cy = pad.t + (1 - priceHistory[lastI] / maxP) * (H - pad.t - pad.b);
+    ctx.fillStyle = '#d4a847';
+    ctx.beginPath(); ctx.arc(cx, cy, 5, 0, Math.PI * 2); ctx.fill();
+  }
+
+  // x labels
+  ctx.fillStyle = '#4a4a4a';
+  ctx.font = '9px Georgia';
+  ctx.textAlign = 'center';
+  const months = lang === 'ja'
+    ? ['11月','','','12月','','','1月','','','','2月','']
+    : ['Nov','','','Dec','','','Jan','','','','Feb',''];
+  months.forEach((m, i) => {
+    if (!m) return;
+    const x = pad.l + (i / (TOTAL_WEEKS - 1)) * (W - pad.l - pad.r);
+    ctx.fillText(m, x, H - 4);
+  });
+}
+
+function renderResult() {
+  document.getElementById('game').style.display = 'none';
+  const r = document.getElementById('result');
+  r.style.display = 'block';
+
+  updatePrices();
+  const totalAssets = getTotalAssets();
+  const profitVal = totalAssets - START_CASH;
+  const profitPct = ((profitVal / START_CASH) * 100).toFixed(1);
+
+  let emoji, title, subtitle;
+  if (profitPct > 50) {
+    emoji = '👑'; title = t('resultWin'); subtitle = t('resultSubWin');
+  } else if (profitPct > -20) {
+    emoji = '🌷'; title = t('resultEven'); subtitle = t('resultSubEven');
+  } else if (profitPct > -80) {
+    emoji = '📉'; title = t('resultLose'); subtitle = t('resultSubLose');
+  } else {
+    emoji = '💀'; title = t('resultBankrupt'); subtitle = t('resultSubBankrupt');
+  }
+
+  r.innerHTML = `
+    <div class="result-emoji">${emoji}</div>
+    <div class="result-title">${title}</div>
+    <div class="result-subtitle">${subtitle}</div>
+    <div class="result-stats">
+      <div class="result-stat"><span class="result-stat-label">${t('startCapital')}</span><span class="result-stat-val">ƒ ${START_CASH.toLocaleString()}</span></div>
+      <div class="result-stat"><span class="result-stat-label">${t('finalCapital')}</span><span class="result-stat-val">ƒ ${totalAssets.toLocaleString()}</span></div>
+      <div class="result-stat"><span class="result-stat-label">${t('returnRate')}</span><span class="result-stat-val" style="color:${profitVal >= 0 ? 'var(--green)' : 'var(--red)'}">${profitVal >= 0 ? '+' : ''}${profitPct}%</span></div>
+      <div class="result-stat"><span class="result-stat-label">${t('peakCapital')}</span><span class="result-stat-val">ƒ ${peakAssets.toLocaleString()}</span></div>
+      <div class="result-stat"><span class="result-stat-label">${t('weeksSurvived')}</span><span class="result-stat-val">${TOTAL_WEEKS} ${lang === 'ja' ? '週' : 'weeks'}</span></div>
+    </div>
+    <div class="chart-box">
+      <div class="chart-title">${t('chartTitle')}</div>
+      <canvas id="resultChart" width="560" height="160"></canvas>
+    </div>
+    <div class="result-history">
+      <h3>${t('historyTitle')}</h3>
+      <p>${t('historyP1')}</p>
+      <p>${t('historyP2')}</p>
+      <p>${t('historyP3')}</p>
+    </div>
+    <div class="result-modern">
+      <h3>${t('modernTitle')}</h3>
+      <p>${t('modernP')}</p>
+    </div>
+    <button class="result-btn" onclick="location.reload()">${t('playAgain')}</button>
+    <div class="pinda">Pinda Lab</div>
+  `;
+
+  setTimeout(() => {
+    const canvas = document.getElementById('resultChart');
+    if (!canvas) return;
+    // reuse drawChart logic with full data
+    const ctx = canvas.getContext('2d');
+    const dpr = window.devicePixelRatio || 1;
+    const rect = canvas.getBoundingClientRect();
+    canvas.width = rect.width * dpr;
+    canvas.height = rect.height * dpr;
+    ctx.scale(dpr, dpr);
+    const W = rect.width;
+    const H = rect.height;
+    const allPrices = PRICE_MULTIPLIERS.map((m, i) => getPrice(TULIPS[3], i));
+    const maxP = Math.max(...allPrices) * 1.1;
+    const pad = {t:10, r:10, b:24, l:50};
+
+    ctx.strokeStyle = '#1e2333';
+    ctx.lineWidth = 1;
+    for (let i = 0; i <= 4; i++) {
+      const y = pad.t + (H - pad.t - pad.b) * (1 - i / 4);
+      ctx.beginPath(); ctx.moveTo(pad.l, y); ctx.lineTo(W - pad.r, y); ctx.stroke();
+      ctx.fillStyle = '#4a4a4a';
+      ctx.font = '10px Georgia';
+      ctx.textAlign = 'right';
+      ctx.fillText('ƒ' + Math.round(maxP * i / 4).toLocaleString(), pad.l - 4, y + 3);
+    }
+
+    // full line
+    ctx.strokeStyle = '#d4a847';
+    ctx.lineWidth = 2.5;
+    ctx.shadowColor = 'rgba(212,168,71,0.4)';
+    ctx.shadowBlur = 8;
+    ctx.beginPath();
+    for (let i = 0; i < priceHistory.length; i++) {
+      const x = pad.l + (i / (TOTAL_WEEKS - 1)) * (W - pad.l - pad.r);
+      const y = pad.t + (1 - priceHistory[i] / maxP) * (H - pad.t - pad.b);
+      if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    }
+    ctx.stroke();
+    ctx.shadowBlur = 0;
+
+    // crash marker
+    const crashI = 10;
+    if (priceHistory.length > crashI) {
+      const cx = pad.l + (crashI / (TOTAL_WEEKS - 1)) * (W - pad.l - pad.r);
+      const cy = pad.t + (1 - priceHistory[crashI] / maxP) * (H - pad.t - pad.b);
+      ctx.fillStyle = '#e74c3c';
+      ctx.beginPath(); ctx.arc(cx, cy, 6, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#e74c3c';
+      ctx.font = '10px Georgia';
+      ctx.textAlign = 'center';
+      ctx.fillText(lang === 'ja' ? '暴落' : 'CRASH', cx, cy - 12);
+    }
+
+    const months = lang === 'ja'
+      ? ['11月','','','12月','','','1月','','','','2月','']
+      : ['Nov','','','Dec','','','Jan','','','','Feb',''];
+    ctx.fillStyle = '#4a4a4a';
+    ctx.font = '9px Georgia';
+    ctx.textAlign = 'center';
+    months.forEach((m, i) => {
+      if (!m) return;
+      const x = pad.l + (i / (TOTAL_WEEKS - 1)) * (W - pad.l - pad.r);
+      ctx.fillText(m, x, H - 4);
+    });
+  }, 100);
+}
+
+renderSplash();
+</script>
+</body>
+</html>
